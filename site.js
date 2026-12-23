@@ -547,6 +547,10 @@ vsPin.of = function (el) { var w = el.closest('.vs-pin'); return w && w.vsOn ? w
   }
   // Насколько прокручено, от 0 до 1. Внутри закреплённого блока считает само закрепление
   function pinned(el) { return typeof vsPin === 'function' ? vsPin.of(el) : null; }
+  // Доля пути блока через экран. top — отсчёт от начала страницы: блок первого экрана при загрузке уже прошёл часть пути, для него ноль там, где он стоит без прокрутки
+  function passed(r, top) {
+    var H = innerHeight, v = (H - r.top) / (H + r.height), z = top ? Math.max(0, Math.min(0.99, (H - r.top - scrollY) / (H + r.height))) : 0; return (v - z) / (1 - z);
+  }
   function onScroll(move) { addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); addEventListener('load', move); move(); }
   function reading(el, first) { // текст и фигура: от нижней части экрана до середины
     var r = el.getBoundingClientRect(), H = innerHeight, pin = pinned(el); if (pin) return pin();
@@ -613,7 +617,7 @@ vsPin.of = function (el) { var w = el.closest('.vs-pin'); return w && w.vsOn ? w
     if (f.on === 'click') el.addEventListener('click', function () { on = !on; go(on); });
     if (f.on === 'hover') { el.addEventListener('mouseenter', function () { go(true); }); el.addEventListener('mouseleave', function () { go(false); }); }
     if (f.on === 'scroll') {
-      var pin = pinned(el); move = function () { var r = el.getBoundingClientRect(); run.seek((pinned(el) && pin ? pin() : (innerHeight - r.top) / (innerHeight + r.height)) * run.total); }; onScroll(move);
+      var pin = pinned(el); move = function () { var r = el.getBoundingClientRect(); run.seek((pinned(el) && pin ? pin() : passed(r, f.top)) * run.total); }; onScroll(move);
     }
   }
   // закрепление меняет высоту страницы, поэтому первым
@@ -641,7 +645,7 @@ vsPin.of = function (el) { var w = el.closest('.vs-pin'); return w && w.vsOn ? w
       if (f.on === 'scroll') {
         var a = el.animate([frame(f.p, f.q), frame(f.q, f.p)], { duration: 1000, fill: 'both' }); a.pause();
         var move = function () {
-          var r = el.parentElement.getBoundingClientRect(), pin = pinned(el), v = pin ? pin() : (innerHeight - r.top) / (innerHeight + r.height);
+          var r = el.parentElement.getBoundingClientRect(), pin = pinned(el), v = pin ? pin() : passed(r, f.top);
           a.currentTime = Math.max(0, Math.min(1, v)) * 999;
         };
         addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); move();
